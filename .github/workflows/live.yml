@@ -1,0 +1,121 @@
+name: Live rates
+
+# Runs the tests on the real services every day at about 5:17 UTC, when the European Central Bank's
+# rates of the day before have long arrived. That is 13:17 in Singapore. Then it updates the status page.
+# To start a run by hand, choose "Live rates" on the Actions page, then "Run workflow".
+#
+# GitHub pauses this schedule after 60 days without activity in the repository. The status page then
+# says how long ago the last check was, and the Actions page has a button to switch it on again.
+
+on:
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+
+# Never two runs at once, so that calls to the services stay spaced out.
+concurrency: live-rates
+
+# This job runs code from others, such as Playwright. So it may read the repository, but not change it.
+permissions:
+  contents: read
+
+jobs:
+  real-services:
+    name: Real services
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: Get the results of the days before
+        run: |
+          mkdir status
+          git ls-remote origin refs/heads/history > found.txt
+          if [ -s found.txt ]; then
+            git fetch origin history
+            git show FETCH_HEAD:history.json > status/history.json
+          else
+            echo "No history yet, so this is the first run."
+          fi
+
+      - name: Run the tests on the real services
+        run: npm run test:live -- --reporter=github,list,html,./src/diary.ts
+
+      - name: Keep the report if something failed
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: report
+          path: playwright-report/
+          retention-days: 7
+
+      - name: Hand over the status page
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: status
+          path: status/
+          if-no-files-found: error
+          retention-days: 7
+
+  status-page:
+    name: Status page
+    needs: real-services
+    # Also after a failed check, because that is when the page matters most.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # to save the results
+      pages: write # to publish the page
+      id-token: write # to prove to GitHub Pages where the page comes from
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: status
+          path: status
+
+      # The results have a branch of their own, so that they do not fill the history of the code.
+      - name: Save the results on the branch "history"
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git ls-remote origin refs/heads/history > found.txt
+          if [ -s found.txt ]; then
+            git fetch origin history:history
+            git switch history
+          else
+            git switch --orphan history
+          fi
+          cp status/history.json .
+          git add history.json
+          git commit -m "Results of $(date -u +%F)"
+          git push origin history
+
+      - name: Is GitHub Pages switched on?
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/pages" --silent; then
+            echo "on=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::No status page yet. To get one, choose Settings > Pages > Source > GitHub Actions."
+          fi
+
+      - uses: actions/upload-pages-artifact@v5
+        if: steps.pages.outputs.on
+        with:
+          path: status
+      - uses: actions/deploy-pages@v5
+        id: publish
+        if: steps.pages.outputs.on

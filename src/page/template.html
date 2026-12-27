@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Are the exchange rates right today?</title>
+    <meta
+      name="description"
+      content="Every day, automated tests compare a free exchange rate service with the European Central Bank's own file and recalculate its averages."
+    />
+    <style>
+      @font-face {
+        font-family: 'Libre Franklin';
+        src: url(data:font/woff2;base64,{{font}}) format('woff2');
+        font-weight: 100 900;
+      }
+      :root {
+        --paper: #e3eee9;
+        --lines: #a8c5bc;
+        --text: #10292f;
+        --quiet: #48626a;
+        --ink: #44349c;
+        --red: #ad1f2d;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0 auto;
+        max-width: 1080px;
+        padding: 0 clamp(20px, 5vw, 48px) 72px;
+        background: var(--paper);
+        color: var(--text);
+        font:
+          400 18px/1.55 'Libre Franklin',
+          sans-serif;
+        font-variant-numeric: tabular-nums lining-nums;
+      }
+      a {
+        color: inherit;
+        text-underline-offset: 3px;
+      }
+      a:focus-visible,
+      summary:focus-visible,
+      .scroll:focus-visible {
+        outline: 3px solid var(--ink);
+        outline-offset: 3px;
+      }
+      h1 {
+        margin: 0 0 24px;
+        font-size: clamp(2.5rem, 6.4vw, 4.5rem);
+        font-weight: 800;
+        line-height: 1;
+        letter-spacing: -0.03em;
+        text-wrap: balance;
+      }
+      h2 {
+        margin: 0 0 10px;
+        font-size: clamp(1.6rem, 3vw, 2.1rem);
+        font-weight: 750;
+        line-height: 1.15;
+        letter-spacing: -0.02em;
+      }
+      h3 {
+        margin: 0;
+        font-size: 1.05rem;
+        font-weight: 700;
+      }
+      p {
+        margin: 0 0 14px;
+        max-width: 62ch;
+      }
+      .small {
+        color: var(--quiet);
+        font-size: 1rem;
+      }
+
+      header {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(280px, 420px);
+        align-items: center;
+        gap: 32px;
+        padding: 48px 0 40px;
+      }
+      #answer {
+        font-size: 1.3rem;
+        line-height: 1.45;
+      }
+      #answer ul {
+        margin-bottom: 14px;
+      }
+      .stamp {
+        width: 100%;
+        height: auto;
+        overflow: visible;
+      }
+      .rosette {
+        fill: none;
+        stroke: var(--lines);
+        stroke-width: 0.8;
+      }
+      .print {
+        fill: none;
+        stroke: var(--ink);
+        opacity: 0.94;
+      }
+      .print text {
+        fill: var(--ink);
+        stroke: none;
+        text-anchor: middle;
+        font-weight: 800;
+      }
+      .failed .print {
+        stroke: var(--red);
+      }
+      .failed .print text {
+        fill: var(--red);
+      }
+      .stale .print {
+        stroke: var(--quiet);
+        opacity: 0.6;
+      }
+      .stale .print text {
+        fill: var(--quiet);
+      }
+
+      main > section {
+        border-top: 2px solid var(--text);
+        padding: 28px 0 44px;
+      }
+      .months {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 32px 56px;
+        margin-top: 22px;
+      }
+      .months details {
+        flex-basis: 100%;
+      }
+      .months details[open] {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 32px 56px;
+      }
+      summary {
+        flex-basis: 100%;
+        cursor: pointer;
+        font-weight: 600;
+      }
+      ol,
+      ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .month ol {
+        display: grid;
+        grid-template-columns: repeat(7, 38px);
+        gap: 4px;
+        margin-top: 4px;
+      }
+      .weekdays {
+        display: grid;
+        grid-template-columns: repeat(7, 38px);
+        gap: 4px;
+        margin-top: 8px;
+        color: var(--quiet);
+        font-size: 0.85rem;
+        text-align: center;
+      }
+      .month li {
+        display: grid;
+        place-items: center;
+        height: 38px;
+        color: var(--quiet);
+        font-size: 0.95rem;
+      }
+      .month li:first-child {
+        grid-column-start: var(--start);
+      }
+      .month a {
+        display: grid;
+        place-items: center;
+        width: 36px;
+        height: 36px;
+        border: 2.5px solid var(--ink);
+        border-radius: 50%;
+        color: var(--ink);
+        font-weight: 750;
+        text-decoration: none;
+        transform: rotate(-9deg);
+      }
+      .month li:nth-child(3n) a {
+        transform: rotate(5deg) translate(1px, -1px);
+      }
+      .month li:nth-child(5n + 1) a {
+        transform: rotate(-16deg) translate(-1px, 1px);
+      }
+      .month a.failed {
+        border-color: var(--red);
+        background: var(--red);
+        color: #fff;
+      }
+      .month a[href]:hover {
+        box-shadow:
+          0 0 0 3px var(--paper),
+          0 0 0 5px currentColor;
+      }
+
+      .scroll {
+        overflow-x: auto;
+        margin: 18px 0 16px;
+      }
+      table {
+        border-spacing: 3px;
+        font-size: 0.95rem;
+      }
+      th {
+        padding: 0 12px 0 0;
+        color: var(--quiet);
+        font-weight: 500;
+        text-align: left;
+      }
+      thead th {
+        padding: 0;
+        max-width: 34px;
+        white-space: nowrap;
+      }
+      tbody td {
+        min-width: 34px;
+        height: 30px;
+        text-align: center;
+      }
+      td.none {
+        background: #d5e4de;
+        color: var(--quiet);
+      }
+      td.some {
+        background: color-mix(in srgb, #0d4a50 calc(64% + var(--part) * 36%), #d5e4de);
+        color: #fff;
+        font-weight: 700;
+      }
+
+      .checks {
+        columns: 2;
+        column-gap: 56px;
+        margin-top: 20px;
+      }
+      .checks section {
+        break-inside: avoid;
+        margin-bottom: 26px;
+      }
+      #answer li,
+      .checks li {
+        position: relative;
+        padding: 6px 0 6px 28px;
+        border-bottom: 1px solid var(--lines);
+        line-height: 1.4;
+      }
+      #answer li::before,
+      .checks li::before {
+        position: absolute;
+        left: 2px;
+        color: var(--ink);
+        content: '✓';
+        font-weight: 800;
+      }
+      #answer li::before,
+      .checks .failed::before {
+        color: var(--red);
+        content: '✗';
+      }
+      .checks .known-fault::before {
+        color: var(--quiet);
+        content: '!';
+        left: 7px;
+      }
+      @media (max-width: 760px) {
+        header {
+          grid-template-columns: 1fr;
+          padding-top: 32px;
+        }
+        .stamp {
+          max-width: 340px;
+          margin: 0 auto;
+        }
+        .checks {
+          columns: 1;
+        }
+      }
+    </style>
+  </head>
+  <body class="{{state}}">
+    <header>
+      <div>
+        <h1>Are the exchange rates right today?</h1>
+        <div id="answer">{{answer}}</div>
+        <p class="small">Last check: <time datetime="{{time}}">{{when}}</time>. <a href="{{project}}">How it works</a></p>
+      </div>
+      <svg class="stamp" viewBox="-215 -215 430 430" aria-hidden="true">
+        <defs>
+          <!-- Makes the edges of the stamp uneven and leaves small spots without ink. -->
+          <filter id="ink" x="-5%" y="-5%" width="110%" height="110%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="7" result="wobble" />
+            <feDisplacementMap in="SourceGraphic" in2="wobble" scale="4" result="uneven" />
+            <feTurbulence type="fractalNoise" baseFrequency="0.5" numOctaves="2" seed="3" />
+            <feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -11 7.2" result="spots" />
+            <feComposite in="uneven" in2="spots" operator="in" />
+          </filter>
+          <path id="above" d="M 0 149 A 149 149 0 1 1 0.1 149" />
+          <path id="below" d="M 0 -166 A 166 166 0 1 0 0.1 -166" />
+        </defs>
+        <g class="rosette">{{rosette}}</g>
+        <g class="print" filter="url(#ink)" transform="rotate(-10)">
+          <circle r="188" stroke-width="7" />
+          <circle r="130" stroke-width="3" />
+          <text font-size="22" letter-spacing="2"><textPath href="#above" startOffset="50%">DAILY CHECK OF EXCHANGE RATES</textPath></text>
+          <text font-size="22" letter-spacing="2"><textPath href="#below" startOffset="50%">NOT AN OFFICIAL STAMP</textPath></text>
+          <text y="-45" font-size="31" id="word">{{word}}</text>
+          <path d="M -127 -28 H 127 M -127 30 H 127" stroke-width="3" />
+          <text y="14" font-size="36">{{stampDay}}</text>
+        </g>
+      </svg>
+    </header>
+
+    <main>
+      <section>
+        <h2>Every day so far</h2>
+        <p>
+          Each stamp is a day on which all checks passed. On a red day, at least one failed. A click on a stamp opens the run on GitHub.
+        </p>
+        <div class="months">{{calendar}}</div>
+      </section>
+
+      <section>
+        <h2>One known fault</h2>
+        <p>
+          The service can also list the figure of each bank. Asking for this list should not change the rates themselves, but for some
+          currencies it does. <a href="{{project}}#what-the-tests-found">Why this happens</a>
+        </p>
+        {{faults}}
+        <p class="small">The first four weeks were measured on 26 December 2026. Since then, every run adds one day.</p>
+      </section>
+
+      <section>
+        <h2>The {{count}} checks</h2>
+        <div class="checks">{{checks}}</div>
+      </section>
+
+      <section>
+        <h2>About this page</h2>
+        <p>
+          <a href="https://frankfurter.dev">Frankfurter</a> is a free service that many programs use for exchange rates. It collects the
+          figures of more than 100 central banks and other official sources. Once a day, <a href="{{project}}">these tests</a> check its
+          answers, and this page is made again from the result.
+        </p>
+        <p>
+          This is a student project by Julius Ng. It isn’t connected with Frankfurter or any bank, and one check a day says nothing about
+          the other hours.
+        </p>
+      </section>
+    </main>
+
+    <script>
+      // The page is only made again when a check runs. If the checks stop, it has to notice that by itself.
+      const days = Math.floor((Date.now() - Date.parse(document.querySelector('time').dateTime)) / 86_400_000);
+      if (days >= 2) {
+        document.body.className = 'stale';
+        document.getElementById('word').textContent = 'LAST CHECK';
+        document.getElementById('answer').innerHTML = `<p>Unknown. Nobody has checked for ${days} days.</p>`;
+      }
+    </script>
+  </body>
+</html>

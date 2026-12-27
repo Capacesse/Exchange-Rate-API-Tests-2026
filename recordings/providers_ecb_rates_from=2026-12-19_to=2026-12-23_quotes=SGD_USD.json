@@ -1,0 +1,10 @@
+{"recordedAt":"2026-12-26T10:39:53.543Z","status":200,"body":[
+{"date":"2026-12-18","base":"EUR","quote":"SGD","rate":1.3933},
+{"date":"2026-12-18","base":"EUR","quote":"USD","rate":1.0704},
+{"date":"2026-12-21","base":"EUR","quote":"SGD","rate":1.3934},
+{"date":"2026-12-21","base":"EUR","quote":"USD","rate":1.0707},
+{"date":"2026-12-22","base":"EUR","quote":"SGD","rate":1.3909},
+{"date":"2026-12-22","base":"EUR","quote":"USD","rate":1.069},
+{"date":"2026-12-23","base":"EUR","quote":"SGD","rate":1.3894},
+{"date":"2026-12-23","base":"EUR","quote":"USD","rate":1.0678}
+]}

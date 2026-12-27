@@ -1,0 +1,25 @@
+name: Tests
+
+# Runs on every push: checks the types, then runs all tests on saved answers.
+# Needs no connection to the real services, so the result only depends on this project.
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  saved-answers:
+    name: Types and saved answers
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
