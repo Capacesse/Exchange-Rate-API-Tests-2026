@@ -4,5 +4,6 @@
 {"time":"2026-12-29T13:36:25.509Z","checks":23,"failed":[],"averages":166,"fault":{"day":"2026-12-22","of":200,"rates":0,"most":0},"ecb":1827,"run":"52532018723"},
 {"time":"2026-12-30T12:53:55.280Z","checks":23,"failed":[],"averages":166,"fault":{"day":"2026-12-23","of":200,"rates":0,"most":0},"ecb":1827,"run":"52753982903"},
 {"time":"2026-12-31T13:11:16.226Z","checks":23,"failed":[],"averages":166,"fault":{"day":"2026-12-24","of":200,"rates":0,"most":0},"ecb":1827,"run":"52970548742"},
-{"time":"2027-01-01T13:43:40.950Z","checks":23,"failed":[],"averages":166,"fault":{"day":"2026-12-25","of":200,"rates":8,"most":0.085},"ecb":1827,"run":"53146704775"}
+{"time":"2027-01-01T13:43:40.950Z","checks":23,"failed":[],"averages":166,"fault":{"day":"2026-12-25","of":200,"rates":8,"most":0.085},"ecb":1827,"run":"53146704775"},
+{"time":"2027-01-02T12:18:25.493Z","checks":23,"failed":[],"averages":166,"fault":{"day":"2026-12-26","of":200,"rates":11,"most":0.105},"ecb":1827,"run":"53296218423"}
 ]
